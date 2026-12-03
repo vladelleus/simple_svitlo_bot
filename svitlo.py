@@ -33,6 +33,11 @@ from zoneinfo import ZoneInfo
 
 URL = "https://www.ztoe.com.ua/unhooking-search.php"
 API_BASE = "https://api-ztoe-poweron.inneti.net"
+# The site serves a different, wrong schedule to user agents that look like bots
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+)
 TZ = ZoneInfo("Europe/Kyiv")
 STATE_FILE = Path(__file__).with_name(os.environ.get("STATE_FILE") or "state.json")
 SLOTS_PER_DAY = 48  # half-hour slots
@@ -44,7 +49,7 @@ ENDED_AFTER_MISSES = 2
 
 
 def fetch_page():
-    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (svitlo-bot)"})
+    req = urllib.request.Request(URL, headers={"User-Agent": BROWSER_UA})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
