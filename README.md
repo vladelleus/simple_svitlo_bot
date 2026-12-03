@@ -22,7 +22,8 @@
 4. **Адреса для діючих відключень.** На [ztoe-poweron.inneti.net](https://ztoe-poweron.inneti.net/)
    оберіть місто й вулицю, у DevTools → Network знайдіть запит `pw_accidents?...&city.id=…&street.id=…`
    — це `CITY_ID` і `STREET_ID`. `BUILDING` — номер будинку (необов'язково; без нього
-   спрацює будь-яке відключення на вулиці).
+   спрацює будь-яке відключення на вулиці). Якщо вулиця на сайті записана двічі, вкажіть
+   обидва id через кому: `STREET_ID=111,222`.
 
 ## Запуск у GitHub Actions (рекомендовано)
 
@@ -47,6 +48,17 @@
 
    Відповідь має бути 2xx. Коли токен спливе, запуски зупиняться — увімкніть сповіщення про
    помилки в cron-job.org.
+
+### Другий бот
+
+Той самий workflow обслуговує ще одну адресу й чат. Він вмикається, щойно задано
+`BOT2_TELEGRAM_CHAT_ID`:
+
+- **Secrets:** `BOT2_TELEGRAM_CHAT_ID`, `BOT2_TELEGRAM_BOT_TOKEN` (без нього пише перший бот),
+  `BOT2_CITY_ID`, `BOT2_STREET_ID`, `BOT2_BUILDING`
+- **Variables** (необов'язково): `BOT2_SUBQUEUE` (типово `5.2`), `BOT2_REMIND_MINUTES`
+
+Стан зберігається окремо — у `state2.json`.
 
 ## Локальний запуск
 

@@ -6,9 +6,12 @@ Environment variables:
   SUBQUEUE            your subqueue, e.g. "2.2"
   REMIND_MINUTES      how many minutes before an outage to warn (default 30)
   CITY_ID, STREET_ID  address ids on ztoe-poweron.inneti.net for live outage checks
-                      (see the request URL in browser dev tools); check skipped if unset
+                      (see the request URL in browser dev tools); check skipped if unset.
+                      STREET_ID may list several ids separated by commas: the site
+                      sometimes has duplicate records for one street
   BUILDING            optional house number, e.g. "17а"; without it any outage
                       on the street counts
+  STATE_FILE          optional state file name (default state.json); each bot needs its own
 
 Usage:
   python svitlo.py            check and send notifications if anything is new
@@ -31,7 +34,7 @@ from zoneinfo import ZoneInfo
 URL = "https://www.ztoe.com.ua/unhooking-search.php"
 API_BASE = "https://api-ztoe-poweron.inneti.net"
 TZ = ZoneInfo("Europe/Kyiv")
-STATE_FILE = Path(__file__).with_name("state.json")
+STATE_FILE = Path(__file__).with_name(os.environ.get("STATE_FILE") or "state.json")
 SLOTS_PER_DAY = 48  # half-hour slots
 ON_COLORS = {"white", "#ffffff", "#fff", ""}
 # How long into a scheduled outage to wait for it to show up in the live API
@@ -226,10 +229,11 @@ def check_accidents(state, now, messages):
     # outage by its start time and kind instead. Several records (e.g. per building group)
     # of one outage collapse into one key
     active = {}
-    for acc in fetch_accidents(city, street):
-        if affects_building(acc, building):
-            key = f"{acc.get('dateEvent')}|{acc.get('typeOff')}|{acc.get('switchSubReason')}"
-            active.setdefault(key, acc)
+    for street_id in filter(None, (s.strip() for s in street.split(","))):
+        for acc in fetch_accidents(city, street_id):
+            if affects_building(acc, building):
+                key = f"{acc.get('dateEvent')}|{acc.get('typeOff')}|{acc.get('switchSubReason')}"
+                active.setdefault(key, acc)
 
     # Only keys and times go to state.json: the repo is public, the address must not leak
     known = state["accidents"]

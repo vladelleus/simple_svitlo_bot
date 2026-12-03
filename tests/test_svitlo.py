@@ -155,6 +155,18 @@ class AccidentsTest(unittest.TestCase):
         self.assertEqual(len(msgs), 1)
         self.assertIn("Відключення завершилось", msgs[0])
 
+    def test_several_street_ids(self):
+        os.environ["STREET_ID"] = "2, 3"
+        asked = []
+
+        def fetch(city, street):
+            asked.append(street)
+            return [accident(1)] if street == "3" else []
+
+        with mock.patch.object(svitlo, "fetch_accidents", fetch):
+            self.assertEqual(len(self.run_once()), 1)
+        self.assertEqual(asked, ["2", "3"])
+
     def test_new_record_id_for_same_outage(self):
         # Real case: the API re-imported the 08:00 outage with a new id every few minutes
         self.live = [accident(301699962)]

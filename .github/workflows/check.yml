@@ -16,6 +16,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      # The second bot runs only once its chat is configured
+      BOT2_ENABLED: ${{ secrets.BOT2_TELEGRAM_CHAT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,13 +40,28 @@ jobs:
           BUILDING: ${{ secrets.BUILDING || vars.BUILDING }}
         run: python svitlo.py
 
+      - name: Перевірити графік і відключення (бот 2)
+        # A failure of the first bot must not stop the second one
+        if: ${{ !cancelled() && env.BOT2_ENABLED == 'true' }}
+        env:
+          # Without its own token, the first bot posts to the second chat
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT2_TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.BOT2_TELEGRAM_CHAT_ID }}
+          SUBQUEUE: ${{ vars.BOT2_SUBQUEUE || '5.2' }}
+          REMIND_MINUTES: ${{ vars.BOT2_REMIND_MINUTES || vars.REMIND_MINUTES || '30' }}
+          CITY_ID: ${{ secrets.BOT2_CITY_ID }}
+          STREET_ID: ${{ secrets.BOT2_STREET_ID }}
+          BUILDING: ${{ secrets.BOT2_BUILDING }}
+          STATE_FILE: state2.json
+        run: python svitlo.py
+
       - name: Зберегти стан
         if: always()
         run: |
-          if [ -n "$(git status --porcelain state.json)" ]; then
+          if [ -n "$(git status --porcelain -- "state*.json")" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state.json
+            git add -- "state*.json"
             git commit -m "Оновити стан"
             git pull --rebase
             git push
